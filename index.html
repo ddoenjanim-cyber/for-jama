@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DELIVERY TO ODDELIER</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px 22px;
+      font-family: 'Courier New', Courier, monospace;
+      color: #ffffff;
+      background: repeating-linear-gradient(
+        90deg,
+        #18181b 0px,
+        #18181b 24px,
+        #222226 24px,
+        #222226 48px
+      );
+      overflow: hidden;
+    }
+
+    .header-area {
+      text-align: center;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .game-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 #000000;
+      margin-bottom: 6px;
+    }
+
+    .inventory-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 24px;
+    }
+
+    .inv-badge {
+      background-color: #27272a;
+      border: 2px solid #52525b;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      color: #f4f4f5;
+      font-weight: bold;
+    }
+
+    /* Layar Utama Game */
+    .viewport {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      border: 4px solid #3f3f46;
+      background-color: #27272a;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Kotak Dialog RPG */
+    .dialog-box {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background-color: #f5ebd6;
+      border: 4px solid #4a3525;
+      box-shadow: inset 0 0 0 2px #d6c3a5, 0 4px 10px rgba(0, 0, 0, 0.6);
+      padding: 9px;
+      display: none;
+      gap: 9px;
+      color: #2b1d12;
+      z-index: 10;
+    }
+
+    .dialog-box.active {
+      display: flex;
+    }
+
+    .portrait {
+      width: 48px;
+      height: 48px;
+      border: 3px solid #4a3525;
+      background-color: #e2d1b3;
+      flex-shrink: 0;
+      image-rendering: pixelated;
+    }
+
+    .dialog-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      font-weight: bold;
+    }
+
+    .speaker-name {
+      color: #9a3412;
+      font-size: 0.76rem;
+      margin-bottom: 2px;
+    }
+
+    .choices {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .choice-item {
+      cursor: pointer;
+      padding: 2px 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .choice-item.selected {
+      color: #9a3412;
+      text-decoration: underline;
+    }
+
+    .choice-arrow {
+      visibility: hidden;
+      color: #9a3412;
+    }
+
+    .choice-item.selected .choice-arrow {
+      visibility: visible;
+    }
+
+    /* Kontrol Bawah */
+    .controls {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+    }
+
+    .dpad-btn {
+      background-color: #52525b;
+      border: 2px solid #27272a;
+      box-shadow: inset 0 3px 0 #71717a, 0 4px 0 #18181b;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 0 #3f3f46;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; border-radius: 6px 6px 0 0; }
+    .dpad-left { grid-column: 1; grid-row: 2; border-radius: 6px 0 0 6px; }
+    .dpad-center { grid-column: 2; grid-row: 2; background-color: #52525b; border: none; }
+    .dpad-right { grid-column: 3; grid-row: 2; border-radius: 0 6px 6px 0; }
+    .dpad-down { grid-column: 2; grid-row: 3; border-radius: 0 0 6px 6px; }
+
+    .check-btn {
+      width: 96px;
+      height: 68px;
+      background-color: #7c3f32;
+      border: 3px solid #3b1c16;
+      border-radius: 6px;
+      box-shadow: inset 0 3px 0 #9e5343, 0 5px 0 #27110d;
+      color: #d6c3a5;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .check-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 #5c2d23;
+    }
+
+    .sound-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 1.4rem;
+      cursor: pointer;
+      opacity: 0.85;
+      padding: 2px 12px;
+    }
+
+    .sound-btn.muted {
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-area">
+    <h1 class="game-title">ODDELIER DELIVERY</h1>
+    <div class="inventory-bar" id="inventoryBar">
+      <span class="inv-badge">🍱 Pesanan Makanan</span>
+    </div>
+  </div>
+
+  <div class="viewport">
+    <canvas id="gameCanvas" width="160" height="160"></canvas>
+
+    <div class="dialog-box" id="dialogBox">
+      <canvas class="portrait" id="portraitCanvas" width="16" height="16"></canvas>
+      <div class="dialog-content">
+        <div class="speaker-name" id="speakerName">Info</div>
+        <div id="dialogText">...</div>
+        <div class="choices" id="choicesContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad">
+      <button class="dpad-btn dpad-up" data-dir="up" aria-label="Atas"></button>
+      <button class="dpad-btn dpad-left" data-dir="left" aria-label="Kiri"></button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn dpad-right" data-dir="right" aria-label="Kanan"></button>
+      <button class="dpad-btn dpad-down" data-dir="down" aria-label="Bawah"></button>
+    </div>
+
+    <button class="check-btn" id="checkBtn">Check</button>
+  </div>
+
+  <button class="sound-btn" id="soundBtn" title="Suara">♫</button>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const portraitCanvas = document.getElementById('portraitCanvas');
+    const pCtx = portraitCanvas.getContext('2d');
+
+    const dialogBox = document.getElementById('dialogBox');
+    const speakerNameEl = document.getElementById('speakerName');
+    const dialogTextEl = document.getElementById('dialogText');
+    const choicesContainer = document.getElementById('choicesContainer');
+    const inventoryBar = document.getElementById('inventoryBar');
+    const checkBtn = document.getElementById('checkBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    const TILE = 16;
+    const MAP_SIZE = 10;
+
+    // Peta Berkelok dari Start -> Lokasi 1 (Taman Bunga) -> Lokasi 2 (Kedai Mintchoco) -> Lokasi 3 (Jalur Dino) -> Toko Oddelier
+    // 0: jalan/rumput, 1: pagar/pohon, 2: taman bunga, 3: kedai es krim, 4: plang jalur dino, 5: bangunan toko Oddelier
+    const map = [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 0, 0, 2, 1, 3, 0, 0, 0, 1],
+      [1, 0, 1, 0, 1, 0, 1, 1, 0, 1],
+      [1, 0, 1, 0, 0, 0, 1, 4, 0, 1],
+      [1, 1, 1, 1, 1, 1, 1, 0, 0, 1],
+      [1, 5, 5, 5, 1, 0, 0, 0, 1, 1],
+      [1, 5, 5, 5, 1, 0, 1, 0, 0, 1],
+      [1, 0, 0, 0, 0, 0, 1, 1, 0, 1],
+      [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ];
+
+    // State progres cerita
+    const story = {
+      gotFlower: false,
+      gotIceCream: false,
+      sawDino: false,
+      readConfession: false,
+      ending: 'none' // 'none', 'yes', 'no'
+    };
+
+    // Posisi Karakter
+    const player = { x: 1, y: 3, dir: 'up' };
+    const owner = { x: 2, y: 7 }; // Kamu di depan toko Oddelier
+
+    // Animasi Dinosaurus & Hati
+    const dino = { active: false, x: 160, y: 64 };
+    let hearts = [];
+
+    let dialogOpen = false;
+    let currentChoices = [];
+    let selectedChoice = 0;
+    let soundEnabled = true;
+    let isLocked = false; // mengunci input saat animasi dino lewat
+
+    // Audio Synth Retro
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq = 440, duration = 0.08, type = 'square') {
+      if (!soundEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playMelody(notes) {
+      notes.forEach((n, idx) => {
+        setTimeout(() => playBeep(n, 0.12, 'triangle'), idx * 130);
+      });
+    }
+
+    function updateInventoryUI() {
+      let html = '<span class="inv-badge">🍱 Pesanan Makanan</span>';
+      if (story.gotFlower) html += '<span class="inv-badge">🌸 Bunga</span>';
+      if (story.gotIceCream) html += '<span class="inv-badge">🍦 Mintchoco</span>';
+      if (story.readConfession) html += '<span class="inv-badge">💌 Surat</span>';
+      inventoryBar.innerHTML = html;
+    }
+
+    // Gambar Karakter Pixel
+    function drawPerson(context, px, py, style = 'courier', facing = 'down') {
+      // Bayangan
+      context.fillStyle = 'rgba(0,0,0,0.3)';
+      context.fillRect(px + 3, py + 13, 10, 2);
+
+      // Baju
+      context.fillStyle = style === 'courier' ? '#0284c7' : '#e11d48';
+      context.fillRect(px + 4, py + 8, 8, 6);
+
+      // Apron / Detail Baju
+      context.fillStyle = '#ffffff';
+      if (style === 'owner') {
+        context.fillRect(px + 5, py + 9, 6, 5); // apron toko Oddelier
+      } else {
+        context.fillRect(px + 7, py + 8, 2, 5);
+      }
+
+      // Kepala
+      context.fillStyle = '#fed7aa';
+      context.fillRect(px + 4, py + 2, 8, 6);
+
+      // Rambut / Topi
+      if (style === 'courier') {
+        context.fillStyle = '#1e293b';
+        context.fillRect(px + 3, py + 1, 10, 3);
+        context.fillStyle = '#38bdf8'; // topi kurir
+        context.fillRect(px + 4, py + 1, 8, 2);
+      } else {
+        context.fillStyle = '#3f2305'; // rambut pemilik toko
+        context.fillRect(px + 3, py + 1, 10, 3);
+        context.fillRect(px + 3, py + 3, 2, 5);
+        context.fillRect(px + 11, py + 3, 2, 5);
+      }
+
+      // Mata
+      if (facing !== 'up') {
+        context.fillStyle = '#09090b';
+        context.fillRect(px + 5, py + 5, 2, 2);
+        context.fillRect(px + 9, py + 5, 2, 2);
+      }
+    }
+
+    // Gambar Dinosaurus Kecil Hijau
+    function drawDino(px, py) {
+      // Ekor & Badan
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(px + 4, py + 7, 8, 5);
+      ctx.fillRect(px + 12, py + 9, 3, 2);
+      // Kepala
+      ctx.fillRect(px + 2, py + 3, 6, 5);
+      // Perut kuning
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(px + 5, py + 8, 4, 3);
+      // Mata
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(px + 3, py + 4, 2, 2);
+      // Kaki
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(px + 5, py + 12, 2, 3);
+      ctx.fillRect(px + 9, py + 12, 2, 3);
+    }
+
+    function drawPortrait(type) {
+      pCtx.clearRect(0, 0, 16, 16);
+      pCtx.fillStyle = '#e2d1b3';
+      pCtx.fillRect(0, 0, 16, 16);
+
+      if (type === 'owner') {
+        drawPerson(pCtx, 0, 1, 'owner', 'down');
+      } else if (type === 'flower') {
+        pCtx.fillStyle = '#16a34a';
+        pCtx.fillRect(7, 8, 2, 6);
+        pCtx.fillStyle = '#f43f5e';
+        pCtx.fillRect(5, 3, 6, 6);
+        pCtx.fillStyle = '#facc15';
+        pCtx.fillRect(7, 5, 2, 2);
+      } else if (type === 'icecream') {
+        pCtx.fillStyle = '#d97706'; // cone
+        pCtx.fillRect(6, 9, 4, 5);
+        pCtx.fillStyle = '#6ee7b7'; // mint
+        pCtx.fillRect(5, 4, 6, 5);
+        pCtx.fillStyle = '#451a03'; // choco chips
+        pCtx.fillRect(6, 6, 1, 1);
+        pCtx.fillRect(9, 5, 1, 1);
+        pCtx.fillRect(8, 7, 1, 1);
+      } else if (type === 'letter') {
+        pCtx.fillStyle = '#ffffff';
+        pCtx.fillRect(2, 4, 12, 8);
+        pCtx.fillStyle = '#e11d48';
+        pCtx.fillRect(7, 7, 2, 2);
+      } else if (type === 'dino') {
+        pCtx.fillStyle = '#22c55e';
+        pCtx.fillRect(4, 4, 8, 8);
+        pCtx.fillStyle = '#09090b';
+        pCtx.fillRect(5, 6, 2, 2);
+      } else {
+        drawPerson(pCtx, 0, 1, 'courier', 'down');
+      }
+    }
+
+    // Render Keseluruhan Canvas
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let y = 0; y < MAP_SIZE; y++) {
+        for (let x = 0; x < MAP_SIZE; x++) {
+          const tile = map[y][x];
+          const px = x * TILE;
+          const py = y * TILE;
+
+          // Jalan trotoar kota yang hangat
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#d6ccc2' : '#cfc4b8';
+          ctx.fillRect(px, py, TILE, TILE);
+
+          if (tile === 1) {
+            // Semak / Pohon pembatas
+            ctx.fillStyle = '#3f6212';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.fillStyle = '#65a30d';
+            ctx.fillRect(px + 2, py + 2, 12, 10);
+          } else if (tile === 2) {
+            // Lokasi 1: Taman Bunga
+            ctx.fillStyle = '#4d7c0f';
+            ctx.fillRect(px + 1, py + 1, 14, 14);
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(px + 3, py + 3, 4, 4);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(px + 9, py + 5, 4, 4);
+            ctx.fillStyle = '#f472b6';
+            ctx.fillRect(px + 5, py + 10, 4, 4);
+          } else if (tile === 3) {
+            // Lokasi 2: Kedai Es Krim Mintchoco
+            ctx.fillStyle = '#0d9488';
+            ctx.fillRect(px + 1, py + 2, 14, 13);
+            ctx.fillStyle = '#99f6e4'; // tenda garis mint
+            ctx.fillRect(px + 1, py + 2, 14, 4);
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(px + 5, py + 8, 6, 7);
+          } else if (tile === 4) {
+            // Lokasi 3: Spot Dino Lewat (Tanda jejak/plang)
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(px + 4, py + 4, 8, 9);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(px + 5, py + 5, 6, 5);
+          } else if (tile === 5) {
+            // Toko Oddelier
+            ctx.fillStyle = '#881337';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.fillStyle = '#fda4af';
+            ctx.fillRect(px + 2, py + 2, 12, 12);
+          }
+        }
+      }
+
+      // Papan Nama Toko "ODDELIER" di atas bangunan (tile x=1..3, y=5..6)
+      ctx.fillStyle = '#4c0519';
+      ctx.fillRect(18, 84, 44, 12);
+      ctx.fillStyle = '#ffe4e6';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('ODDELIER', 21, 92);
+
+      // Pintu Toko Oddelier
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(35, 98, 10, 14);
+
+      // Gambar Pemilik Toko (Kamu) di depan Oddelier
+      drawPerson(ctx, owner.x * TILE, owner.y * TILE, 'owner', 'down');
+
+      // Gambar Pemain
+      if (story.ending === 'yes') {
+        // Berdiri bersebelahan persis & pegangan tangan
+        drawPerson(ctx, (owner.x + 1) * TILE - 3, owner.y * TILE, 'courier', 'down');
+        // Tangan saling menggenggam di tengah
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(owner.x * TILE + 11, owner.y * TILE + 10, 4, 2);
+      } else {
+        drawPerson(ctx, player.x * TILE, player.y * TILE, 'courier', player.dir);
+      }
+
+      // Gambar Dinosaurus jika sedang lewat
+      if (dino.active) {
+        drawDino(dino.x, dino.y);
+      }
+
+      // Gambar Partikel Hati (Ending Yes)
+      hearts.forEach(h => {
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(h.x, h.y, 2, 2);
+        ctx.fillRect(h.x + 3, h.y, 2, 2);
+        ctx.fillRect(h.x, h.y + 2, 5, 2);
+        ctx.fillRect(h.x + 1, h.y + 4, 3, 1);
+        ctx.fillRect(h.x + 2, h.y + 5, 1, 1);
+      });
+    }
+
+    // Dialog System
+    function openDialog(speaker, text, portraitType = 'courier', choices = []) {
+      dialogOpen = true;
+      speakerNameEl.textContent = speaker;
+      dialogTextEl.textContent = text;
+      currentChoices = choices;
+      selectedChoice = 0;
+      drawPortrait(portraitType);
+      renderChoices();
+      dialogBox.classList.add('active');
+      playBeep(520, 0.08);
+    }
+
+    function closeDialog() {
+      dialogOpen = false;
+      dialogBox.classList.remove('active');
+      playBeep(320, 0.06);
+    }
+
+    function renderChoices() {
+      choicesContainer.innerHTML = '';
+      currentChoices.forEach((choice, idx) => {
+        const div = document.createElement('div');
+        div.className = 'choice-item' + (idx === selectedChoice ? ' selected' : '');
+        div.innerHTML = `<span class="choice-arrow">▶</span><span>${choice.label}</span>`;
+        div.onclick = () => {
+          selectedChoice = idx;
+          confirmChoice();
+        };
+        choicesContainer.appendChild(div);
+      });
+    }
+
+    function confirmChoice() {
+      if (currentChoices.length === 0) {
+        closeDialog();
+        return;
+      }
+      const chosen = currentChoices[selectedChoice];
+      playBeep(660, 0.1);
+      chosen.action();
+    }
+
+    // Animasi Dinosaurus Kecil Lewat + Surat Confess
+    function triggerDinoScene() {
+      isLocked = true;
+      story.sawDino = true;
+      dino.active = true;
+      dino.x = 160;
+      dino.y = player.y * TILE;
+      playMelody([330, 392, 523]);
+
+      const dinoInterval = setInterval(() => {
+        dino.x -= 4;
+        render();
+        if (dino.x < -20) {
+          clearInterval(dinoInterval);
+          dino.active = false;
+          isLocked = false;
+          render();
+
+          // Setelah dino lewat, muncul surat confess
+          openDialog(
+            'Dinosaurus Kecil',
+            'Rawr! *Seekor dinosaurus kecil melintas cepat dan menjatuhkan sepucuk surat beramplop merah muda di kakimu!*',
+            'dino',
+            [
+              {
+                label: 'Baca Surat Confess',
+                action: () => {
+                  story.readConfession = true;
+                  updateInventoryUI();
+                  playMelody([523, 659, 784]);
+                  openDialog(
+                    'Surat Misterius 💌',
+                    '"Dari pertama kali kamu sering mampir dan ngobrol bareng, hari-hariku selalu jadi bagian paling seru. Kalau pesananmu sudah sampai di Oddelier nanti, ada satu hal yang mau kutanyakan langsung..."',
+                    'letter'
+                  );
+                }
+              }
+            ]
+          );
+        }
+      }, 45);
+    }
+
+    // Animasi Ending Yes (Pegangan tangan + Ciuman)
+    function startRomanticEnding() {
+      story.ending = 'yes';
+      player.x = owner.x + 1;
+      player.y = owner.y;
+      playMelody([523, 659, 784, 1046]);
+
+      setInterval(() => {
+        hearts.push({
+          x: owner.x * TILE + 6 + (Math.random() * 14 - 7),
+          y: owner.y * TILE - 2
+        });
+        hearts.forEach(h => h.y -= 1.2);
+        hearts = hearts.filter(h => h.y > 45);
+        render();
+      }, 90);
+    }
+
+    // Interaksi Tombol Check
+    function handleCheck() {
+      if (isLocked) return;
+      if (dialogOpen) {
+        confirmChoice();
+        return;
+      }
+
+      let fx = player.x;
+      let fy = player.y;
+      if (player.dir === 'up') fy--;
+      if (player.dir === 'down') fy++;
+      if (player.dir === 'left') fx--;
+      if (player.dir === 'right') fx++;
+
+      // 1. Cek Lokasi Pertama: Taman Bunga
+      if (map[fy] && map[fy][fx] === 2) {
+        if (!story.gotFlower) {
+          story.gotFlower = true;
+          updateInventoryUI();
+          playMelody([440, 554, 659]);
+          openDialog('Taman Bunga', 'Bunga-bunga di sini 
